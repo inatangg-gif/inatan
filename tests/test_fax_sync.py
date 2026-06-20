@@ -74,3 +74,55 @@ def test_get_files_to_move_not_yet():
     }
     result = fax_sync.get_files_to_move(log, move_after_hours=1)
     assert result == {}
+
+
+def test_upload_pdf_new_file():
+    """新規ファイルのアップロード：Drive上に同名ファイルがない場合"""
+    mock_service = MagicMock()
+    # 検索結果：同名ファイルなし
+    mock_service.files().list().execute.return_value = {'files': []}
+    # アップロード結果
+    mock_service.files().create().execute.return_value = {'id': 'new_file_id'}
+
+    with patch('fax_sync.MediaFileUpload'):
+        file_id = fax_sync.upload_pdf(
+            mock_service,
+            file_path='\\\\server\\fax\\fax001.pdf',
+            filename='fax001.pdf',
+            folder_id='inbox_folder_id'
+        )
+    assert file_id == 'new_file_id'
+
+
+def test_upload_pdf_overwrite():
+    """既存ファイルの上書きアップロード"""
+    mock_service = MagicMock()
+    mock_service.files().list().execute.return_value = {
+        'files': [{'id': 'existing_id'}]
+    }
+    mock_service.files().update().execute.return_value = {'id': 'existing_id'}
+
+    with patch('fax_sync.MediaFileUpload'):
+        file_id = fax_sync.upload_pdf(
+            mock_service,
+            file_path='\\\\server\\fax\\fax001.pdf',
+            filename='fax001.pdf',
+            folder_id='inbox_folder_id'
+        )
+    assert file_id == 'existing_id'
+
+
+def test_move_file_to_folder():
+    """ファイルを別フォルダへ移動"""
+    mock_service = MagicMock()
+    mock_service.files().get().execute.return_value = {'parents': ['inbox_folder_id']}
+    mock_service.files().update().execute.return_value = {'id': 'file_id'}
+
+    fax_sync.move_file(mock_service, 'file_id', 'archive_folder_id')
+
+    mock_service.files().update.assert_called_with(
+        fileId='file_id',
+        addParents='archive_folder_id',
+        removeParents='inbox_folder_id',
+        fields='id, parents'
+    )
