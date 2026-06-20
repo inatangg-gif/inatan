@@ -41,15 +41,36 @@ def test_save_sync_log():
 
 
 def test_get_pdf_files():
-    """フォルダからPDFファイル一覧が取得できること"""
-    pass
+    files = ['fax001.pdf', 'fax002.pdf', 'notes.txt']
+    with patch('os.listdir', return_value=files):
+        result = fax_sync.get_pdf_files('\\\\server\\fax')
+    assert result == ['fax001.pdf', 'fax002.pdf']
 
 
 def test_get_files_to_move():
-    """1時間以上経過したエントリが抽出されること"""
-    pass
+    now = datetime.now()
+    log = {
+        "fax001.pdf": {
+            "copied_at": (now - timedelta(hours=2)).isoformat(),
+            "drive_file_id": "id1"
+        },
+        "fax002.pdf": {
+            "copied_at": (now - timedelta(minutes=30)).isoformat(),
+            "drive_file_id": "id2"
+        }
+    }
+    result = fax_sync.get_files_to_move(log, move_after_hours=1)
+    assert "fax001.pdf" in result
+    assert "fax002.pdf" not in result
 
 
 def test_get_files_to_move_not_yet():
-    """1時間未満のエントリは抽出されないこと"""
-    pass
+    now = datetime.now()
+    log = {
+        "fax001.pdf": {
+            "copied_at": (now - timedelta(minutes=30)).isoformat(),
+            "drive_file_id": "id1"
+        }
+    }
+    result = fax_sync.get_files_to_move(log, move_after_hours=1)
+    assert result == {}
