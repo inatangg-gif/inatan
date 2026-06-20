@@ -1,0 +1,4 @@
+fax_sync/__pycache__/
+tests/__pycache__/
+__pycache__/
+*.pyc
