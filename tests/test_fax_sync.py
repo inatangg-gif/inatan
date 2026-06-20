@@ -11,18 +11,33 @@ import fax_sync
 
 
 def test_load_config():
-    """config.json が正しく読み込めること"""
-    pass
+    config_data = {
+        "fax_folder": "\\\\server\\fax",
+        "drive_inbox_folder_id": "inbox_id",
+        "drive_archive_folder_id": "archive_id",
+        "move_after_hours": 1
+    }
+    with patch("builtins.open", mock_open(read_data=json.dumps(config_data))):
+        config = fax_sync.load_config("config.json")
+    assert config["fax_folder"] == "\\\\server\\fax"
+    assert config["drive_inbox_folder_id"] == "inbox_id"
+    assert config["move_after_hours"] == 1
 
 
 def test_load_sync_log_empty():
-    """sync_log.json が空のとき空dictを返すこと"""
-    pass
+    with patch("builtins.open", mock_open(read_data="{}")):
+        log = fax_sync.load_sync_log("sync_log.json")
+    assert log == {}
 
 
 def test_save_sync_log():
-    """sync_log.json が正しく書き込まれること"""
-    pass
+    log_data = {"fax001.pdf": {"copied_at": "2026-06-20T10:00:00", "drive_file_id": "abc"}}
+    m = mock_open()
+    with patch("builtins.open", m):
+        fax_sync.save_sync_log("sync_log.json", log_data)
+    written = "".join(call.args[0] for call in m().write.call_args_list)
+    assert "fax001.pdf" in written
+    assert "abc" in written
 
 
 def test_get_pdf_files():
