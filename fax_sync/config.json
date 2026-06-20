@@ -1,0 +1,6 @@
+{
+  "fax_folder": "\\\\server\\fax\\received",
+  "drive_inbox_folder_id": "ここにGoogle DriveのフォルダIDを入力",
+  "drive_archive_folder_id": "ここにGoogle DriveのフォルダIDを入力",
+  "move_after_hours": 1
+}
